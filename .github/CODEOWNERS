@@ -1,0 +1,10 @@
+# Every change needs a review from a partner. Add the second partner's GitHub
+# username on the next line once their account has access (docs/SETUP_CHECKLIST.md).
+*                         @Leaor
+
+# Security-sensitive areas: both partners should look at these.
+/supabase/migrations/     @Leaor
+/.github/workflows/       @Leaor
+/SECURITY.md              @Leaor
+/packages/core/src/permissions.ts @Leaor
+/packages/core/src/roles.ts       @Leaor

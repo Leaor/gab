@@ -1,0 +1,21 @@
+name: Bug
+description: Something is broken or behaves differently from what was intended.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead. Do not paste customer details.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Environment (local, staging, production), business and URL if relevant.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Error text, failing command, screenshot.

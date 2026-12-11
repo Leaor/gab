@@ -1,16 +1,159 @@
 name: CI
 
+# Runs on every pull request and on pushes to main and Claude Code session branches.
+# Everything here must pass before a change is merged.
+
 on:
   pull_request:
   push:
     branches: [main, "claude/**"]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
+env:
+  TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  probe:
+  verify:
+    name: Lint, types, tests, build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - run: echo "Repository bootstrap commit; full pipeline follows."
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Formatting
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Tests (unit and database security)
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+  supabase-db:
+    name: Database security and recovery on Supabase Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # Stock PostgreSQL for the scratch restores, as the nightly backup uses.
+      scratch:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The real Supabase Postgres image with Supabase Auth's schema. The
+      # migrations run as the non-superuser `postgres` role, as they do in a
+      # hosted project.
+      - name: Start Supabase Postgres
+        run: bash scripts/db/supabase-postgres.sh start
+
+      - name: Database tests on Supabase
+        env:
+          TEST_DATABASE_URL: postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres
+          DBN_TEST_SUPABASE: "1"
+        run: pnpm db:test
+
+      - name: Install PostgreSQL 17 client and age
+        run: |
+          bash scripts/ci/install-postgres-client.sh 17
+          sudo apt-get install -y -qq age
+
+      # The shape of a real backup and recovery: dump Supabase as the `postgres`
+      # role, prove the dump restores into stock PostgreSQL, then rebuild a
+      # project from the migrations and load the backed-up rows into it.
+      - name: Backup, restore and recovery drill on Supabase
+        env:
+          TEST_DATABASE_URL: postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres
+          DBN_TEST_SUPABASE: "1"
+          DRILL_VERIFY_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+        run: bash scripts/backup/drill.sh
+
+  backup-drill:
+    name: Backup and restore drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age postgresql-client
+          pnpm install --frozen-lockfile
+
+      # Proves, on every change, that a database built from the current migrations
+      # can be backed up, encrypted, decrypted and restored with identical row counts.
+      - name: Back up and restore a migrated database
+        run: bash scripts/backup/drill.sh

@@ -1,0 +1,68 @@
+name: Database backup
+
+# Nightly encrypted backup of the production database to object storage.
+#
+# STATUS: the backup script is exercised by CI on every change, including
+# against the Supabase Postgres image with a stock PostgreSQL 17 scratch server,
+# which is the arrangement below. This workflow itself has NOT yet run: the
+# upload step and the secrets are untested until the accounts in
+# docs/SETUP_CHECKLIST.md exist. It stays inactive until the repository variable
+# BACKUPS_ENABLED is set to "true". The scratch server and the client must match
+# the project's PostgreSQL major version (17 at the time of writing).
+
+on:
+  schedule:
+    - cron: "23 7 * * *" # 02:23 or 03:23 in Toronto
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up production
+    if: vars.BACKUPS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Deliberately not attached to the "production" environment: that environment
+    # requires a partner's approval, and a nightly backup must not wait for one.
+    services:
+      # Scratch server used to prove the backup restores before it is uploaded.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # pg_dump must be at least as new as the server it reads from.
+      # The AWS CLI used for the upload is preinstalled on GitHub's runners.
+      - name: Install PostgreSQL client and age
+        run: |
+          bash scripts/ci/install-postgres-client.sh 17
+          sudo apt-get install -y -qq age
+
+      - name: Back up, verify, encrypt and upload
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS }}
+          BACKUP_LABEL: production
+          BACKUP_DIR: ${{ runner.temp }}/backups
+          BACKUP_VERIFY_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          BACKUP_S3_BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: bash scripts/backup/backup.sh

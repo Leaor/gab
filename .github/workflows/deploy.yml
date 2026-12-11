@@ -1,0 +1,92 @@
+name: Deploy
+
+# Applies database migrations and deploys both apps.
+#   staging:    automatically after CI passes on main
+#   production: only when started by hand, with the confirmation phrase, and
+#               (once the GitHub plan supports it) a required reviewer on the
+#               "production" environment
+#
+# STATUS: NOT YET RUN. The Supabase and Vercel accounts do not exist yet (see
+# docs/SETUP_CHECKLIST.md). The workflow stays inactive until the repository
+# variable DEPLOY_ENABLED is set to "true". Expect to adjust it on first use and
+# record what changed in DECISIONS.md.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+      confirm:
+        description: Type "deploy production" to release to production
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment || 'staging' }}
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && (
+        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+        (github.event_name == 'workflow_dispatch' &&
+          (inputs.environment == 'staging' || inputs.confirm == 'deploy production'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment || 'staging' }}
+    env:
+      TARGET: ${{ inputs.environment || 'staging' }}
+      NEXT_TELEMETRY_DISABLED: "1"
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      # Production only ever ships what is on main.
+      - name: Refuse production deploys from other branches
+        if: env.TARGET == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production deploys must be started from main."
+          exit 1
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # DATABASE_URL is an environment secret, so staging and production each have their own.
+      - name: Apply database migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: supabase db push --db-url "$DATABASE_URL" --include-all
+
+      - name: Deploy command centre
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_ADMIN_PROJECT_ID }}
+        run: bash scripts/deploy/vercel-deploy.sh "$TARGET"
+
+      - name: Deploy website engine
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_SITES_PROJECT_ID }}
+        run: bash scripts/deploy/vercel-deploy.sh "$TARGET"

@@ -1,0 +1,44 @@
+name: Approval request
+description: An action that needs a partner's authorisation before it happens.
+labels: [needs-approval]
+body:
+  - type: dropdown
+    id: action
+    attributes:
+      label: Action type
+      options:
+        - Production deployment
+        - Publish website page or content
+        - Google Business Profile change
+        - Google post or review reply
+        - Customer communication
+        - Paid advertising
+        - Purchase
+        - Lead transfer between businesses
+        - Access change
+        - Domain or DNS change
+        - Business launch
+    validations:
+      required: true
+  - type: input
+    id: business
+    attributes:
+      label: Business
+      description: Which business this affects, or "portfolio".
+    validations:
+      required: true
+  - type: textarea
+    id: exact
+    attributes:
+      label: Exactly what will happen
+      description: The full text, change or command. No summaries. Do not include customer contact details.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why, and what it costs
+  - type: textarea
+    id: undo
+    attributes:
+      label: How to undo it
