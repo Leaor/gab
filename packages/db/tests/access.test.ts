@@ -74,11 +74,20 @@ describe("roles", () => {
     await db.as("readonly_alpha", async (q) => {
       expect(await count(q, "select 1 from public.businesses")).toBe(1);
       expect(await count(q, "select 1 from public.sites")).toBe(1);
-      expect(await count(q, "select 1 from public.jobs")).toBe(1);
-      for (const table of ["leads", "customers", "revenue_entries", "expenses", "audit_log"]) {
+      expect(await count(q, "select 1 from public.seo_keywords")).toBe(1);
+      // Jobs carry site addresses and contract values; estimates carry prices.
+      for (const table of [
+        "leads",
+        "customers",
+        "estimates",
+        "jobs",
+        "revenue_entries",
+        "expenses",
+        "audit_log",
+      ]) {
         expect(await count(q, `select 1 from public.${table}`), table).toBe(0);
       }
-      expect((await q("update public.jobs set title = 'changed'")).rowCount).toBe(0);
+      expect((await q("update public.seo_keywords set priority = 1")).rowCount).toBe(0);
       expect((await q("update public.businesses set name = 'changed'")).rowCount).toBe(0);
       expect(
         await sqlState(

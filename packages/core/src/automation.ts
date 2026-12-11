@@ -42,7 +42,8 @@ export const AGENTS = [
   {
     key: "website-dev",
     name: "Website Development Agent",
-    mission: "Builds, maintains, tests and improves the website engine and each business website.",
+    mission:
+      "Builds, maintains, tests and improves the website engine, each business website and the command centre.",
     permissions: [
       "business.read",
       "website.read",
@@ -62,7 +63,7 @@ export const AGENTS = [
     key: "local-seo",
     name: "Local SEO Agent",
     mission:
-      "Analyses rankings and Search Console data, audits pages and recommends improvements for local demolition searches.",
+      "Analyses rankings and Search Console data, audits pages and recommends improvements for local demolition searches. Its recommendations become tasks for the content and website agents.",
     permissions: [
       "business.read",
       "website.read",
@@ -73,7 +74,7 @@ export const AGENTS = [
       "task.read",
       "task.manage",
     ],
-    proposes: ["website_publish", "content_publish"],
+    proposes: [],
     escalatesTo: "orchestrator",
     maxRunsPerDay: 8,
   },
@@ -184,7 +185,14 @@ export const AGENTS = [
     name: "Quality Assurance Agent",
     mission:
       "Tests websites, dashboards, forms, mobile layouts and newly shipped functionality before and after release.",
-    permissions: ["business.read", "website.read", "seo.read", "task.read", "task.manage"],
+    permissions: [
+      "business.read",
+      "website.read",
+      "seo.read",
+      "lead.read",
+      "task.read",
+      "task.manage",
+    ],
     proposes: [],
     escalatesTo: "orchestrator",
     maxRunsPerDay: 24,
@@ -265,7 +273,7 @@ export const WORKFLOWS = [
     agent: "qa",
     runner: "github_actions",
     description:
-      "Submits a flagged test request through each site's quote form and confirms it arrives in the CRM, then removes it.",
+      "Submits a flagged test request through each site's quote form and confirms it arrives in the right business's pipeline. Test requests are flagged so that they are left out of reports and cleared automatically.",
     requires: ["published_site"],
     maxRetries: 2,
     status: "designed",
@@ -479,7 +487,7 @@ export const WORKFLOWS = [
     name: "Review infrastructure expenses",
     cadence: "monthly",
     cron: MONTHLY,
-    agent: "devops",
+    agent: "finance",
     runner: "claude_scheduled_task",
     description:
       "Totals hosting, database, email, domain and AI usage costs and flags anything approaching a paid tier or limit.",

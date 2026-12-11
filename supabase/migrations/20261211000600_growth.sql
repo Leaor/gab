@@ -115,7 +115,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if private.is_trusted_context() then
+  if private.is_trusted_operator() then
     return new;
   end if;
   if new.status in ('approved', 'published')
@@ -294,7 +294,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if private.is_trusted_context() then
+  if private.is_trusted_operator() then
     return new;
   end if;
   if new.status in ('approved', 'published')
@@ -401,7 +401,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if private.is_trusted_context() then
+  if private.is_trusted_operator() then
     return new;
   end if;
   if new.status = 'active' and (tg_op = 'INSERT' or old.status is distinct from 'active') then

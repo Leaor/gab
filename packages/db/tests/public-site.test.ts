@@ -1,3 +1,4 @@
+import { publicPageSchema, publicSiteSchema } from "@dbn/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ALPHA, BRAVO, DENIED, INTAKE_TOKEN, TestDatabase, sqlState } from "./support/db";
 
@@ -55,6 +56,18 @@ describe("public site data", () => {
         "GL-alpha",
       ]) {
         expect(text).not.toContain(secret);
+      }
+    });
+  });
+
+  it("returns data that satisfies the contract the website engine is built against", async () => {
+    await db.asAnon(async (q) => {
+      for (const host of [HOST_A, HOST_B]) {
+        const site = (await q("select public.get_public_site($1) as site", [host])).rows[0].site;
+        expect(publicSiteSchema.safeParse(site).error?.issues ?? []).toEqual([]);
+        const page = (await q("select public.get_public_page($1, '/') as page", [host])).rows[0]
+          .page;
+        expect(publicPageSchema.safeParse(page).error?.issues ?? []).toEqual([]);
       }
     });
   });

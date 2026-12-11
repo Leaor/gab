@@ -202,8 +202,6 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "gbp.read",
     "seo.read",
     "content.read",
-    "estimate.read",
-    "job.read",
     "campaign.read",
     "task.read",
     "agent.read",

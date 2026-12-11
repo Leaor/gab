@@ -16,6 +16,20 @@ export function adminUrl(): string {
   return process.env.TEST_DATABASE_URL ?? DEFAULT_ADMIN_URL;
 }
 
+/**
+ * True when TEST_DATABASE_URL points at the real Supabase Postgres image
+ * (scripts/db/supabase-postgres.sh). The shim is then skipped: the roles, the
+ * auth schema and the default privileges are Supabase's own.
+ */
+export function supabaseMode(): boolean {
+  return process.env.DBN_TEST_SUPABASE === "1";
+}
+
+/** The database a Supabase project keeps everything in; cloned to build the test template. */
+const SUPABASE_SOURCE_DATABASE = "postgres";
+/** The role Supabase runs migrations as. It is not a superuser. */
+const SUPABASE_MIGRATION_ROLE = "postgres";
+
 export function urlForDatabase(database: string, base: string = adminUrl()): string {
   const url = new URL(base);
   url.pathname = `/${database}`;
@@ -59,12 +73,20 @@ async function withClient<T>(url: string, fn: (client: pg.Client) => Promise<T>)
   }
 }
 
-/** Applies the Supabase shim and every migration, in order, to an empty database. */
+/**
+ * Applies every migration, in order. On stock PostgreSQL the Supabase shim is
+ * applied first. On the Supabase image the migrations run as the `postgres`
+ * role, exactly as `supabase db push` runs them.
+ */
 export async function applyMigrations(databaseUrl: string): Promise<string[]> {
   assertDisposableServer(databaseUrl);
   const files = listMigrations();
   await withClient(databaseUrl, async (client) => {
-    await client.query(readFileSync(SHIM_PATH, "utf8"));
+    if (supabaseMode()) {
+      await client.query(`set role ${SUPABASE_MIGRATION_ROLE}`);
+    } else {
+      await client.query(readFileSync(SHIM_PATH, "utf8"));
+    }
     for (const file of files) {
       const sql = readFileSync(join(MIGRATIONS_DIR, file), "utf8");
       try {
@@ -100,16 +122,18 @@ export async function createDatabase(name: string, template?: string): Promise<s
   assertSafeName(name);
   if (template) assertSafeName(template);
   assertDisposableServer(adminUrl());
+  // A Supabase project's database belongs to the migration role.
+  const owner = supabaseMode() ? ` owner ${SUPABASE_MIGRATION_ROLE}` : "";
   await withClient(adminUrl(), async (client) => {
     await client.query(`drop database if exists ${name} with (force)`);
-    await client.query(`create database ${name}${template ? ` template ${template}` : ""}`);
+    await client.query(`create database ${name}${template ? ` template ${template}` : ""}${owner}`);
   });
   return urlForDatabase(name);
 }
 
 /** Builds a fresh, fully migrated database and returns its URL. */
 export async function buildMigratedDatabase(name: string): Promise<string> {
-  const url = await createDatabase(name);
+  const url = await createDatabase(name, supabaseMode() ? SUPABASE_SOURCE_DATABASE : undefined);
   await applyMigrations(url);
   return url;
 }

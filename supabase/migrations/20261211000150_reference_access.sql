@@ -291,8 +291,6 @@ with desired (role, permission) as (
   ('read_only'::public.app_role, 'gbp.read'),
   ('read_only'::public.app_role, 'seo.read'),
   ('read_only'::public.app_role, 'content.read'),
-  ('read_only'::public.app_role, 'estimate.read'),
-  ('read_only'::public.app_role, 'job.read'),
   ('read_only'::public.app_role, 'campaign.read'),
   ('read_only'::public.app_role, 'task.read'),
   ('read_only'::public.app_role, 'agent.read'),

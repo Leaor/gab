@@ -86,7 +86,7 @@ as $$
 declare
   v_touches_public boolean;
 begin
-  if private.is_trusted_context() then
+  if private.is_trusted_operator() then
     if tg_op = 'DELETE' then
       return old;
     end if;

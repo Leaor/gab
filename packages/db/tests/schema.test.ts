@@ -11,6 +11,7 @@ import {
   canTransition,
 } from "@dbn/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { supabaseMode } from "../src/index";
 import { TestDatabase } from "./support/db";
 
 let db: TestDatabase;
@@ -121,6 +122,19 @@ describe("structural security invariants", () => {
           and column_name <> 'secret_ref'`,
     );
     expect(rows.map((row) => row.col)).toEqual([]);
+  });
+
+  // Guards against the Supabase job silently falling back to the shim.
+  it.runIf(supabaseMode())("runs on the real Supabase roles and auth schema", async () => {
+    const row = await db.adminOne<{ mfa: boolean; owner: string; migrator_is_superuser: boolean }>(
+      `select to_regclass('auth.mfa_factors') is not null as mfa,
+              (select tableowner from pg_tables
+                where schemaname = 'public' and tablename = 'businesses') as owner,
+              (select rolsuper from pg_roles where rolname = 'postgres') as migrator_is_superuser`,
+    );
+    expect(row.mfa).toBe(true);
+    expect(row.owner).toBe("postgres");
+    expect(row.migrator_is_superuser).toBe(false);
   });
 });
 

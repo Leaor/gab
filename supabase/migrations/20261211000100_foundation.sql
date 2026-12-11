@@ -53,6 +53,23 @@ as $$
          in ('none', 'postgres', 'service_role', 'supabase_admin')
 $$;
 
+-- True for trusted code that is NOT acting for an AI agent.
+-- An automation worker identifies its agent with `set local app.agent_key`.
+-- Such a session is held to the rules for signed-in people in every guard that
+-- protects a public, costly or access-changing action. An agent has no account
+-- and so no permissions of its own, which means it can prepare a change but can
+-- never publish, launch, spend or change access, whatever key the worker holds.
+-- Carrying out an action a person has approved is done by trusted code with no
+-- agent identity.
+create function private.is_trusted_operator() returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select private.is_trusted_context()
+         and nullif(current_setting('app.agent_key', true), '') is null
+$$;
+
 -- A record never moves from one business to another.
 create function private.prevent_business_id_change() returns trigger
 language plpgsql
@@ -641,7 +658,7 @@ begin
     end if;
   end if;
 
-  if not private.is_trusted_context() then
+  if not private.is_trusted_operator() then
     if v_actor is null then
       raise exception 'Not authenticated' using errcode = '42501';
     end if;
@@ -721,7 +738,7 @@ as $$
 declare
   v_actor uuid := auth.uid();
 begin
-  if private.is_trusted_context() then
+  if private.is_trusted_operator() then
     return new;
   end if;
 
@@ -775,7 +792,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_trusted boolean := private.is_trusted_context();
+  v_trusted boolean := private.is_trusted_operator();
   v_actor uuid := auth.uid();
   v_pre_launch constant text[] := array['draft', 'onboarding', 'pending_approval'];
 begin
