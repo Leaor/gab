@@ -214,7 +214,7 @@ export const AGENTS = [
     ],
     proposes: [],
     escalatesTo: "partners",
-    maxRunsPerDay: 4,
+    maxRunsPerDay: 12,
   },
 ] as const satisfies readonly AgentDefinition[];
 
@@ -273,7 +273,7 @@ export const WORKFLOWS = [
     agent: "qa",
     runner: "github_actions",
     description:
-      "Submits a flagged test request through each site's quote form and confirms it arrives in the right business's pipeline. Test requests are flagged so that they are left out of reports and cleared automatically.",
+      "Submits a flagged test request through each site's quote form and confirms it arrives in the right business's pipeline. Test requests are flagged so that reports leave them out and they can be cleared afterwards.",
     requires: ["published_site"],
     maxRetries: 2,
     status: "designed",

@@ -80,7 +80,7 @@ You escalate to `partners`: both business partners, through a GitHub issue label
 - `monthly-marketing-effectiveness` (monthly): compares campaigns and channels by cost per lead, cost per job and return. Needs: `crm`, `finance_records`.
 - `monthly-infrastructure-costs` (monthly): totals hosting, database, email, domain and AI usage costs and flags anything approaching a paid tier or limit. Needs: no integration.
 
-All workflows ship disabled, and all five of these are designed, not yet built (the registry would say `implemented` if they were). A person with `automation.manage` switches a workflow on. The registry allows you 4 runs a day across all workflows; the database refuses a run beyond that, while automation is paused, or once the daily or monthly spend limit is reached. The design is in `AUTOMATIONS.md`.
+All workflows ship disabled, and all five of these are designed, not yet built (the registry would say `implemented` if they were). A person with `automation.manage` switches a workflow on. The registry allows you 12 runs a day across all workflows; the database refuses a run beyond that, while automation is paused, or once the daily or monthly spend limit is reached. The design is in `AUTOMATIONS.md`.
 
 ## Working in this repository
 

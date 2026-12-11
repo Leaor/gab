@@ -68,6 +68,15 @@ what will happen. A partner replies on the issue. Nothing proceeds on silence.
 The runner in steps 2 to 6 is a Phase 5 deliverable. The database side of every step exists and is
 tested.
 
+Also not built: removing old test quote requests. Leads carry an `is_test` flag that the intake
+function sets, and nothing deletes flagged rows yet. That clean-up ships with the daily form test
+(issue #41). The website's server decides whether a request is a test; the flag must never be taken
+from what a visitor submits (issue #31).
+
+Every attempt counts against the agent's daily run allowance, retries included. A test in
+`packages/core` checks that each allowance covers all of that agent's workflows falling on the same
+day and using every retry.
+
 ## Turning a workflow on
 
 1. The integration it needs is connected and tested (the "Needs" entry below).
@@ -208,7 +217,7 @@ Analyses revenue, operating expenses, customer acquisition cost and profitabilit
 - **May read or change:** `portfolio.read`, `business.read`, `finance.read`, `campaign.read`, `lead.read`, `job.read`, `task.read`, `task.manage`
 - **Prepares for approval:** nothing (reports and tasks only)
 - **Escalates to:** partners
-- **Daily run allowance:** 4
+- **Daily run allowance:** 12
 
 ### Workflows
 
@@ -216,7 +225,7 @@ Analyses revenue, operating expenses, customer acquisition cost and profitabilit
 
 - **Check website uptime** (`daily-uptime-check`). Requests every published site and the command centre; records status, response time and certificate expiry; alerts on failure. Minute-level monitoring is handled by an external uptime monitor.
   Agent: `devops`. Runs on: GitHub Actions. Schedule (UTC): `0 11 * * *`. Needs: published_site. Retries: 2. Status: designed.
-- **Test quote request forms** (`daily-form-test`). Submits a flagged test request through each site's quote form and confirms it arrives in the right business's pipeline. Test requests are flagged so that they are left out of reports and cleared automatically.
+- **Test quote request forms** (`daily-form-test`). Submits a flagged test request through each site's quote form and confirms it arrives in the right business's pipeline. Test requests are flagged so that reports leave them out and they can be cleared afterwards.
   Agent: `qa`. Runs on: GitHub Actions. Schedule (UTC): `0 11 * * *`. Needs: published_site. Retries: 2. Status: designed.
 - **Monitor new leads** (`daily-lead-monitor`). Lists leads still in New Lead after one business hour and notifies the assigned team member.
   Agent: `lead-management`. Runs on: Claude scheduled task. Schedule (UTC): `0 11 * * *`. Needs: crm. Retries: 2. Status: designed.

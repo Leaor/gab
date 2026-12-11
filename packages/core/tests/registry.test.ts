@@ -71,6 +71,22 @@ describe("workflows", () => {
       keys.add(workflow.key);
     }
   });
+
+  it("gives every agent a daily run allowance that covers all of its workflows and their retries", () => {
+    // The database counts every attempt against the agent's daily allowance. On a day when an
+    // agent's daily, weekly and monthly workflows all fall together and each uses every retry, the
+    // allowance must still be enough, or scheduled work is refused for a reason nobody intended.
+    for (const agent of AGENTS) {
+      const worstCase = WORKFLOWS.filter((workflow) => workflow.agent === agent.key).reduce(
+        (attempts, workflow) => attempts + workflow.maxRetries + 1,
+        0,
+      );
+      expect(
+        agent.maxRunsPerDay,
+        `${agent.key} can need ${worstCase} runs in a day`,
+      ).toBeGreaterThanOrEqual(worstCase);
+    }
+  });
 });
 
 describe("approvals", () => {
