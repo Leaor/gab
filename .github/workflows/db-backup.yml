@@ -44,7 +44,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # pg_dump must be at least as new as the server it reads from.
       # The AWS CLI used for the upload is preinstalled on GitHub's runners.

@@ -9,6 +9,14 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint does not support the next TypeScript major yet. Remove
+      # this entry when it does, and upgrade both together.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # The type definitions follow the Node.js version in .node-version.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
     labels: [dependencies]
 
   - package-ecosystem: github-actions
@@ -16,4 +24,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    groups:
+      actions:
+        patterns: ["*"]
     labels: [dependencies]
