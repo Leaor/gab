@@ -26,8 +26,12 @@ Not included:
   original photos outside the platform as well.
 
 Before the archive is encrypted, the dumps are restored into an empty scratch database and the row
-counts are compared with the source. A backup that does not restore fails the job. The scratch
-server must be the same PostgreSQL major version as the project.
+counts are compared with the source. A backup that does not restore fails the job.
+
+The PostgreSQL client tools (`pg_dump`, `pg_restore`, `psql`) must be the same major version as the
+server they talk to, and a backup restores into the major version it came from or a newer one,
+never an older one. The scripts check both and stop with a message that names the version to
+install. `bash scripts/ci/install-postgres-client.sh 17` installs the tools on Debian or Ubuntu.
 
 ## Encryption and keys
 
@@ -77,7 +81,8 @@ the scratch database. Nothing that already exists is touched. Record the date of
 setup checklist.
 
 The local server must be the same PostgreSQL major version as the project the archive came from
-(17 at the time of writing), and so must the `pg_restore` on your PATH.
+(17 at the time of writing), and so must the client tools on your PATH. The script checks this
+before it changes anything.
 
 The script refuses to restore to a server that is not local unless `DBN_ALLOW_NONLOCAL_RESTORE=1`
 is set. That is deliberate.

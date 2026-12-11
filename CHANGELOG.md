@@ -25,6 +25,13 @@ Notable changes, newest first. Dates are ISO (year-month-day).
 - Project documentation: architecture, decisions, security, roadmap, automations, runbooks and the
   partner setup checklist.
 
+### Fixed
+
+- The backup scripts now stop early when the PostgreSQL client tools and the server are different
+  major versions. A newer `pg_dump` produced backups that an older server could not restore; CI
+  found it.
+- The finance agent's daily run allowance now covers its five monthly workflows and their retries.
+
 ### Changed
 
 - The read-only role no longer sees estimates or jobs, which carry prices and site addresses.

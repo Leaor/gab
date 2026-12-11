@@ -11,6 +11,34 @@ require() {
   done
 }
 
+# Major version of the client tools on PATH, and of a server.
+client_major() { pg_dump --version | grep -oE '[0-9]+' | head -n 1; }
+server_major() {
+  psql "$1" -XAtq -v ON_ERROR_STOP=1 -c "select current_setting('server_version_num')::int / 10000"
+}
+
+# pg_dump refuses a server newer than itself, and a newer pg_dump or pg_restore
+# writes settings an older server rejects. So the client tools must be the same
+# major version as the server they talk to.
+require_matching_client() {
+  local url="$1" what="$2" client server
+  client="$(client_major)"
+  server="$(server_major "${url}")"
+  [[ "${client}" == "${server}" ]] ||
+    fail "The PostgreSQL client tools on PATH are version ${client} but ${what} is version ${server}. Install version ${server} of the tools and put them first on PATH (scripts/ci/install-postgres-client.sh ${server})."
+}
+
+# A backup restores into the PostgreSQL major version it was taken from, or a
+# newer one. Never an older one.
+require_restorable_into() {
+  local dir="$1" url="$2" source target
+  require_matching_client "${url}" "the restore target"
+  source="$(jq -r '.server_version' "${dir}/manifest.json" | grep -oE '[0-9]+' | head -n 1)"
+  target="$(server_major "${url}")"
+  ((target >= source)) ||
+    fail "The backup was taken from PostgreSQL ${source} and cannot be restored into PostgreSQL ${target}."
+}
+
 # Prints a JSON object of exact row counts for every table in the backed-up schemas.
 # The list of sign-in tables must stay in step with AUTH_TABLES below.
 count_rows() {
@@ -127,11 +155,12 @@ check_row_counts() {
 
 # Restores the dumps into a fresh scratch database on a disposable server and
 # checks every table's row count against the manifest. The scratch server must
-# be the same PostgreSQL major version as the source.
+# be the same PostgreSQL major version as the source, or newer.
 verify_restore() {
   local dir="$1" admin_url="$2"
   local scratch="dbn_restore_check_$$" scratch_url
   assert_disposable "${admin_url}"
+  require_restorable_into "${dir}" "${admin_url}"
 
   scratch_url="$(sed -E "s#(://[^/]+)/[^?]*#\1/${scratch}#" <<<"${admin_url}")"
   psql "${admin_url}" -Xq -v ON_ERROR_STOP=1 -c "drop database if exists ${scratch} with (force)" 2>/dev/null
@@ -159,6 +188,7 @@ restore_data_into() {
   assert_disposable "${url}"
   [[ "${DBN_RESTORE_REPLACES_DATA:-}" == "yes" ]] ||
     fail "This replaces every row in the target's application tables. Set DBN_RESTORE_REPLACES_DATA=yes to go ahead."
+  require_restorable_into "${dir}" "${url}"
 
   missing="$(jq -r '.row_counts | keys[]' "${dir}/manifest.json" | while IFS= read -r table; do
     [[ "$(psql "${url}" -XAtq -v ON_ERROR_STOP=1 -c "select to_regclass('${table}') is not null")" == "t" ]] || echo "${table}"

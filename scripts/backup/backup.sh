@@ -34,6 +34,7 @@ source "${here}/lib.sh"
 : "${BACKUP_AGE_RECIPIENTS:?BACKUP_AGE_RECIPIENTS is required (age public keys)}"
 
 require pg_dump pg_restore psql age tar sha256sum jq
+require_matching_client "${DATABASE_URL}" "the database"
 
 out_dir="${BACKUP_DIR:-./backups}"
 label="${BACKUP_LABEL:-local}"
@@ -76,6 +77,7 @@ jq -n \
   --arg label "${label}" \
   --arg git_sha "${GITHUB_SHA:-$(git -C "${here}" rev-parse HEAD 2>/dev/null || echo unknown)}" \
   --arg server_version "$(psql "${DATABASE_URL}" -XAtq -c 'show server_version')" \
+  --arg client_version "$(pg_dump --version)" \
   --arg app_sha256 "$(sha256sum "${work}/app.dump" | cut -d' ' -f1)" \
   --arg auth_sha256 "$(sha256sum "${work}/auth.dump" | cut -d' ' -f1)" \
   --arg auth_schema_sha256 "$(sha256sum "${work}/auth-schema.dump" | cut -d' ' -f1)" \
@@ -83,6 +85,7 @@ jq -n \
   --arg last_migration "${last_migration}" \
   '{format: 2, name: $name, created_at: $created_at, label: $label, git_sha: $git_sha,
     server_version: $server_version,
+    client_version: $client_version,
     last_migration: (if $last_migration == "" then null else $last_migration end),
     checksums: {"app.dump": $app_sha256, "auth.dump": $auth_sha256,
                 "auth-schema.dump": $auth_schema_sha256},

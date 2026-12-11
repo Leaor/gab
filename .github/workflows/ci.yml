@@ -147,10 +147,12 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      # The client tools must match the server: a newer pg_dump writes settings
+      # that PostgreSQL 16 rejects on restore. The backup scripts check this.
       - name: Install tools
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq age postgresql-client
+          bash scripts/ci/install-postgres-client.sh 16
+          sudo apt-get install -y -qq age
           pnpm install --frozen-lockfile
 
       # Proves, on every change, that a database built from the current migrations
