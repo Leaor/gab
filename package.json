@@ -15,9 +15,9 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:test": "pnpm --filter @demo-net/db run test",
+    "db:test": "pnpm --filter @dbn/db run test",
     "db:local:start": "bash scripts/db/local-postgres.sh start",
-    "db:local:reset": "pnpm --filter @demo-net/db run reset",
+    "db:local:reset": "pnpm --filter @dbn/db run reset",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
