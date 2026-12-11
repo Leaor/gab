@@ -64,7 +64,7 @@ jobs:
           echo "::error::Production deploys must be started from main."
           exit 1
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
