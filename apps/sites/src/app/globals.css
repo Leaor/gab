@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/*
+ * Deliberately neutral. Per-business themes (colours, type, logo) arrive in
+ * Phase 2 and will be driven by `site.theme` from the database. Until then
+ * every tenant gets the same plain, readable page in the system typeface.
+ */
+:root {
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-white text-neutral-900 antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}

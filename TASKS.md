@@ -23,7 +23,9 @@ These can start today, in parallel, in separate sessions.
 | --------------------------------------------- | ------------------------------------------------------------------- | ---------- |
 | [#19](https://github.com/Leaor/gab/issues/19) | Command centre: sign-in, MFA enrolment, sessions and sign-out       | nothing    |
 | [#18](https://github.com/Leaor/gab/issues/18) | Typed data access: generated database types and a small query layer | nothing    |
-| [#16](https://github.com/Leaor/gab/issues/16) | Run the database suite against the real Supabase image in CI        | nothing    |
+
+Done in the bootstrap session: #16 (the database suite and the backup drill run against the real
+Supabase image in CI).
 
 Next, once sign-in and typed data access have merged:
 

@@ -28,17 +28,33 @@ Working and covered by automated tests:
 
 Present but only a skeleton:
 
-- `apps/admin` and `apps/sites`. See the app status section below.
+- `apps/admin` (command centre): the shell with all seventeen sections as placeholders, a sign-in
+  form, sign-out, session refresh, a `/setup` page that lists missing configuration, a health
+  check, security headers and a per-request content security policy.
+- `apps/sites` (website engine): resolves a business from the request hostname through
+  `get_public_site` and renders a plain placeholder page from published data. No themes, page set,
+  forms, sitemap or structured data yet.
 - The eleven agents and five shared skills are defined in `.claude/`. All twenty-one workflows are
   registered and switched off.
 
-Written but never run (no accounts yet): `deploy.yml`, `db-backup.yml`.
+Written but never run (no accounts yet): `deploy.yml`, `db-backup.yml`,
+`scripts/deploy/vercel-deploy.sh`.
 
 ## App status
 
-The two Next.js apps are being scaffolded on this branch. Until this section says otherwise, treat
-them as unverified: check that `pnpm verify` passes before building on them. Sign-in in the command
-centre cannot be tested until a Supabase project or local Supabase stack is available (issue #19).
+Both apps pass `pnpm verify` (lint, types, 29 and 23 unit tests, production build) and start with
+no configuration. Checked by hand as production builds: health checks, the command centre's
+redirects to `/setup`, its security headers, and the website engine's 404 for an unknown hostname.
+
+Not verified, because no Supabase project or local Supabase stack was running:
+
+- Sign-in, sign-out and session refresh against real Supabase Auth. They were exercised only
+  against a local stand-in. Issue #19 covers this, with MFA enrolment, which is not built.
+- `get_public_site` called through the Supabase API gateway from the website engine.
+
+Known gap in the website engine: for a hostname with no published site, `/` answers 404 with the
+right title and `noindex` but an empty HTML body until JavaScript runs. Other paths render the
+neutral page as HTML. Settle it with the caching design in Phase 2 (issue #30).
 
 ## What is blocked on the partners
 
@@ -63,7 +79,14 @@ Phase 1. Each is a GitHub issue; see [TASKS.md](TASKS.md).
 
 ## Things to know before you start
 
+- This session's notes: [docs/handoffs/2026-12-11-phase-0-bootstrap.md](docs/handoffs/2026-12-11-phase-0-bootstrap.md).
+
 - The database tests need a local PostgreSQL: `pnpm db:local:start`.
+- The backup scripts need PostgreSQL client tools of the same major version as the server: 16 for
+  the local server, 17 for the Supabase image. They stop with a clear message otherwise.
+- Dependabot is active because this branch is the default branch. Pull request #50 (a newer
+  Supabase CLI action in `deploy.yml`) is open; decide it when the deploy workflow first runs
+  (issue #7).
 - Docker works in the Claude Code cloud environment. `bash scripts/db/supabase-postgres.sh start`
   gives you the real Supabase Postgres image; run the suite on it with
   `TEST_DATABASE_URL=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres DBN_TEST_SUPABASE=1 pnpm db:test`.
