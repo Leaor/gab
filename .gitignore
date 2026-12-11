@@ -1,0 +1,42 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+.next/
+dist/
+out/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# environment and secrets: never commit real values
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.age
+backups/
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# vercel
+.vercel/
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# logs
+*.log
+npm-debug.log*
+
+# Claude Code: local, per-person settings stay out of the repo
+.claude/settings.local.json
+.claude/worktrees/
